@@ -1,0 +1,85 @@
+/* シリーズ共通トークン v2.0（写し）。元は シリーズ設計/series-tokens.css。値を変えるときは元を先に直す
+   使い方: <html data-tool="meeting|hearing|palette|index" data-theme="light|dark">
+   ツールごとに変えてよいのは、末尾のキーカラーだけ。 */
+:root {
+  color-scheme: light;
+
+  /* 面と線 */
+  --bg: #EDF0F5; --bg-panel: #EDF0F5; --bg-surface: #F8F9FC; --bg-input: #FAFBFD; --bg-chip: #E1E5EE;
+  --border: #D8DDE7; --border-strong: #C6CCD9;
+
+  /* 文字 */
+  --text: #101322; --text-secondary: #343A4F; --text-muted: #4F566B; --text-faint: #666D82;
+
+  /* 状態。必ずアイコンと文字を添え、淡い地の上で使う（塗りつぶさない） */
+  --ok: #12664B; --ok-bg: #DDF1E8;
+  --warn: #8A4B00; --warn-bg: #FBEBC8;
+  --danger: #9F1D2B; --danger-bg: #F9DDE0;
+  --neutral: #4F566B; --neutral-bg: #E1E5EE;
+
+  /* グラス。内容の上に重なる面（ヘッダー、操作バー、確認画面、メニュー、通知）だけに使う */
+  --glass: color-mix(in srgb, var(--bg-surface) 66%, transparent);
+  --glass-line: rgba(255, 255, 255, .85);
+  --glass-edge: rgba(152, 160, 179, .4);
+  --glass-blur: blur(16px) saturate(1.5);
+  --shadow-float: 0 8px 28px rgba(16, 19, 34, .14);
+  --scrim: rgba(16, 19, 34, .22); /* 確認画面の後ろを暗くする色。濃くするとグラスが濁る */
+
+  /* 画面の背景に敷くキーカラー */
+  --glow: radial-gradient(70% 60% at 100% 0, color-mix(in srgb, var(--primary) 20%, transparent), transparent), radial-gradient(60% 55% at 0 100%, color-mix(in srgb, var(--primary) 15%, transparent), transparent);
+
+  /* 文字の大きさ */
+  --fs-caption: 12px; --fs-sub: 13px; --fs-body: 14px; --fs-title: 16px; --fs-page: 20px;
+  --font: "Segoe UI", "Yu Gothic UI", "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  --font-mono: Consolas, "JetBrains Mono", ui-monospace, monospace;
+
+  /* 余白 */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+
+  /* 角丸 */
+  --r-sm: 6px; --r-input: 10px; --r-control: 12px; --r-track: 14px; --r-panel: 16px; --r-pill: 999px;
+
+  /* 高さと動き */
+  --h-control: 40px; --h-compact: 32px; --h-logo: 28px;
+  --motion: 120ms ease-out;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171C29; --bg-panel: #171C29; --bg-surface: #131826; --bg-input: #121622; --bg-chip: #232A3B;
+  --border: #2A3245; --border-strong: #39425A;
+  --text: #E6E9F2; --text-secondary: #C3C9D8; --text-muted: #98A0B3; --text-faint: #8089A0;
+  --ok: #6FD3AE; --ok-bg: #173A33;
+  --warn: #F2C063; --warn-bg: #3D3118;
+  --danger: #FF9DA5; --danger-bg: #43212A;
+  --neutral: #C3C9D8; --neutral-bg: #232A3B;
+  --glass: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  --glass-line: rgba(255, 255, 255, .14);
+  --glass-edge: rgba(57, 66, 90, .6);
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, .45);
+  --scrim: rgba(0, 0, 0, .45);
+}
+/* 透明を減らす設定と、ぼかしに対応しない環境では不透明にする */
+@media (prefers-reduced-transparency: reduce) { :root, :root[data-theme="dark"] { --glass: var(--bg-surface); --glass-blur: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, :root[data-theme="dark"] { --glass: var(--bg-surface); } }
+@media (prefers-reduced-motion: reduce) { :root { --motion: 0ms; } }
+
+/* キーカラー
+   primary = 図形だけ / line = 枠、フォーカス、進捗 / strong = 主ボタンの塗り / on-primary = 主ボタンの文字
+   glow は図形の色から自動で決まる
+   text = 文字 / soft = 選択中の地（補足には使わない） */
+:root { --on-primary: #FFFFFF; --primary-line: var(--primary); }
+:root[data-tool="meeting"] { --primary: #4F64E8; --primary-strong: #4F64E8; --primary-text: #3D50C7; --primary-soft: #E0E4FC; --icon-bg: #EDF0F5; }
+:root[data-tool="hearing"] { --primary: #19986F; --primary-strong: #127A59; --primary-text: #127A59; --primary-soft: #E8F3EE; --icon-bg: #E8F3EE; }
+:root[data-tool="palette"] { --primary: #D94D49; --primary-strong: #B83D40; --primary-text: #B83D40; --primary-soft: #FCECEA; --icon-bg: #FCECEA; }
+/* 黄は白文字も細い線も読めないため、主ボタンの文字と線の色を分ける */
+:root[data-tool="index"] { --primary: #FFD400; --primary-strong: #FFD400; --on-primary: #101322; --primary-line: #765E00; --primary-text: #765E00; --primary-soft: #FFF9DE; --icon-bg: #FFF9DE; }
+:root[data-tool="meeting"][data-theme="dark"] { --primary-text: #9AA7F7; --primary-soft: #262F63; }
+:root[data-tool="hearing"][data-theme="dark"] { --primary-text: #6FD3AE; --primary-soft: #173A33; }
+:root[data-tool="palette"][data-theme="dark"] { --primary-text: #F39A92; --primary-soft: #4A2528; }
+:root[data-tool="index"][data-theme="dark"] { --primary-line: #FFD400; --primary-text: #FFE76A; --primary-soft: #423A19; }
+
+/* ツール固有。共通の部品には使わない */
+:root[data-tool="meeting"] { --rec: #C42F2F; --rec-bg: #F6DCDC; }
+:root[data-tool="meeting"][data-theme="dark"] { --rec: #F07A7A; --rec-bg: rgba(240, 122, 122, .14); }
+:root[data-tool="palette"] { --judge-bg: #EFEFEF; --glow: none; } /* 色を見比べるため、背景にキーカラーを敷かない */
+:root[data-tool="palette"][data-theme="dark"] { --judge-bg: #262626; }

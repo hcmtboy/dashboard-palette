@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="ダッシュボード向けデザインシステム（配色トークン）を作り、プレビュー・検証し、DESIGN.md / Preferences.tps / HTML / PDF / 画像に書き出すツール">
+<title>Dashboard Palette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/series-tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="assets/Dashboard-Palette-assets/app-icon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <button id="btn-side-toggle" class="btn ghost icon-only" type="button" data-icon="panel-left" title="パレットの一覧を表示・非表示" aria-label="パレットの一覧を表示・非表示" aria-controls="sidenav" aria-expanded="false"></button>
+    <div class="brand"><img class="brand-logo on-light" src="assets/Dashboard-Palette-assets/logo-horizontal.svg" width="178" height="28" alt="Dashboard Palette"><img class="brand-logo on-dark" src="assets/Dashboard-Palette-assets/logo-horizontal-dark.svg" width="178" height="28" alt="Dashboard Palette"><img class="brand-icon" src="assets/Dashboard-Palette-assets/app-icon.svg" width="30" height="30" alt="Dashboard Palette"></div>
+    <input id="meta-name" class="in name" type="text" placeholder="システム名" aria-label="システム名" title="システム名（クリックで編集）">
+    <button id="btn-save" class="btn" type="button" data-icon="save" title="ブラウザに保存する（開いている保存があれば上書き）">保存</button>
+    <div class="menu-wrap">
+      <button id="btn-file" class="btn" type="button" data-icon="folder-open" aria-haspopup="true" aria-expanded="false" aria-controls="file-menu" title="新規作成・別名で保存・設定データ（JSON）の読み込みと書き出し">ファイル</button>
+      <div id="file-menu" class="menu" hidden>
+        <button id="btn-new" class="menu-item" type="button" data-icon="file-plus">新規作成…</button>
+        <button id="btn-save-as" class="menu-item" type="button" data-icon="save-all">別名で保存</button>
+        <div class="menu-sep"></div>
+        <label class="menu-item" data-icon="upload">設定データ（JSON）を読み込む<input id="json-file" type="file" accept="application/json,.json" hidden></label>
+        <button id="btn-json-dl" class="menu-item" type="button" data-icon="download">設定データ（JSON）を書き出す</button>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button id="btn-undo" class="btn ghost icon-only" type="button" data-icon="undo" title="元に戻す（Ctrl+Z）" aria-label="元に戻す"></button>
+    <button id="btn-redo" class="btn ghost icon-only" type="button" data-icon="redo" title="やり直す（Ctrl+Y）" aria-label="やり直す"></button>
+    <span class="spacer"></span>
+    <button id="btn-open-ai" class="btn" type="button" data-icon="sparkles" title="AI に依頼するプロンプトのコピーと、返ってきた設定データの取り込み">AI 連携</button>
+    <button id="btn-open-export" class="btn primary" type="button" data-icon="download" title="文書・Tableau パレット・CSS・画像を書き出す">書き出し</button>
+    <span class="sep"></span>
+    <button id="btn-theme" class="btn ghost icon-only" type="button" data-icon="contrast" title="アプリの表示テーマ（システム / ライト / ダーク）" aria-label="アプリの表示テーマ"></button>
+    <button id="btn-editor-toggle" class="btn ghost only-narrow" type="button" data-icon="panel-left" title="編集パネルを開く・閉じる">編集パネル</button>
+  </header>
+  <div class="app-body">
+    <nav class="sidenav" id="sidenav" aria-label="パレットの一覧">
+      <div class="tabs side-tabs" role="tablist" aria-label="一覧の切り替え">
+        <button class="tab" type="button" role="tab" data-side-tab="mine">マイパレット <span id="side-library-count" class="side-count"></span></button>
+        <button class="tab" type="button" role="tab" data-side-tab="templates">テンプレート <span id="side-tpl-count" class="side-count"></span></button>
+      </div>
+      <section class="side-panel" data-side-panel="mine"><div id="side-library"></div></section>
+      <section class="side-panel" data-side-panel="templates" hidden><div id="side-templates"></div></section>
+    </nav>
+    <aside class="editor-pane" id="editor-pane"><div id="editor-root"></div></aside>
+    <main class="stage">
+      <nav class="tabs view-tabs" role="tablist" aria-label="表示切り替え">
+        <button class="tab on" type="button" data-tab="preview" data-icon="layout-dashboard">プレビュー</button>
+        <button class="tab" type="button" data-tab="doc" data-icon="file-text">ドキュメント</button>
+        <button class="tab" type="button" data-tab="checks" data-icon="circle-check">チェック <span id="checks-badge" class="badge"></span></button>
+      </nav>
+      <section class="panel on" data-panel="preview">
+        <div class="pv-bar">
+          <div class="seg" id="preview-mode" role="group" aria-label="プレビューの見せ方">
+            <button type="button" data-mode="read" title="文字が読める大きさで表示し、幅に合わせてグラフの並びを組み替える">読みやすく</button>
+            <button type="button" data-mode="whole" title="設定した幅のまま、全体が入るよう縮小する">実際の幅で全体</button>
+          </div>
+          <span class="pv-scale" id="preview-scale"></span>
+        </div>
+        <div class="viewport" id="preview-viewport"><div class="scaler" id="preview-scaler"><div id="preview-root"></div></div></div>
+        <p class="hint" style="margin-top:8px">「読みやすく」は文字が読める大きさで表示し、グラフの並びをパネルの幅に合わせて組み替えます。実際の配置は「実際の幅で全体」で確かめられます（幅は「フォント・レイアウト」で変更）。表示値はダミー。ヘッダー帯・操作帯・KPI・ランキング（対象 vs 全体）・推移（当年・前年・目標）・構成比（カテゴリ色）・ヒートマップ（連続）・前年差（発散）・指数マトリクス（段階5）・明細表・ツールチップを同じトークンで描いています。</p>
+      </section>
+      <section class="panel" data-panel="checks"><div id="checks-root"></div></section>
+      <section class="panel" data-panel="doc">
+        <p class="panel-lead">文書はデザインシステム自身の色で描かれます。HTML・PDF・画像での保存は「書き出し」から。</p>
+        <div id="doc-root"></div>
+      </section>
+    </main>
+  </div>
+  <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-box">
+      <div class="sheet-head"><b id="sheet-title"></b><span class="spacer"></span><button id="sheet-close" class="btn ghost" type="button" data-icon="x">閉じる</button></div>
+      <div class="sheet-body">
+        <section class="sheet-panel" data-sheet="export" hidden><div id="export-root"></div></section>
+        <section class="sheet-panel" data-sheet="ai" hidden><div id="ai-root"></div></section>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true"><div class="modal-box"><p id="modal-msg"></p><div class="modal-actions"><button id="modal-cancel" class="btn ghost" type="button">キャンセル</button><button id="modal-ok" class="btn primary" type="button">OK</button></div></div></div>
+  <div id="start" class="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="start-box">
+      <div class="start-head">
+        <div><h1 id="start-title">はじめる</h1><p>作り方を選んでください。あとから何度でも変えられます。</p></div>
+        <button id="start-close" class="btn ghost" type="button" data-icon="x">閉じる</button>
+      </div>
+      <div class="start-cards">
+        <button class="start-card" type="button" data-start="template"><span class="start-ic" data-icon="template" data-icon-size="28"></span><b>テンプレートを使う</b><span>青系・赤系など色相別の 20 の様式から選び、主役色やカテゴリ色を差し替える</span></button>
+        <button class="start-card" type="button" data-start="ai"><span class="start-ic" data-icon="sparkles" data-icon-size="28"></span><b>AI で作成する</b><span>要望を文章で書き、Claude などに設定データを作らせて取り込む</span></button>
+        <button class="start-card" type="button" data-start="free"><span class="start-ic" data-icon="pencil" data-icon-size="28"></span><b>自由に入力する</b><span>中立的な標準値から始めて、すべての色を自分で決める</span></button>
+      </div>
+      <div id="start-presets" class="start-sub" hidden></div>
+      <div id="start-ai" class="start-sub" hidden>
+        <label class="fld-label" for="start-brief">要望（業種、ブランド色、印象、系列数、増減の色など）</label>
+        <textarea id="start-brief" class="in" rows="4" placeholder="例: 食品卸の経営ダッシュボード。ブランド色は #1F3A5F。落ち着いた印象。増減は青と赤。系列は 5 色まで"></textarea>
+        <div class="xacts" style="margin-top:10px">
+          <button id="start-ai-copy" class="btn primary" type="button" data-icon="copy">プロンプトをコピーして AI 連携を開く</button>
+          <button id="start-ai-paste" class="btn" type="button" data-icon="clipboard">設定データを持っているので貼り付ける</button>
+        </div>
+        <p class="hint" style="margin-top:8px">コピーしたプロンプトを Claude や ChatGPT に貼ると、設定データ（JSON）が返ってきます。ヘッダーの「AI 連携」の「取り込みを確認」で反映します。</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/color-utils.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/fonts.js"></script>
+<script src="js/token-schema.js"></script>
+<script src="js/palette-gen.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/resolve.js"></script>
+<script src="js/state.js"></script>
+<script src="js/validate-input.js"></script>
+<script src="js/checks.js"></script>
+<script src="js/download.js"></script>
+<script src="js/export-tps.js"></script>
+<script src="js/export-code.js"></script>
+<script src="js/export-md.js"></script>
+<script src="js/preview-styles.js"></script>
+<script src="js/preview.js"></script>
+<script src="js/doc-styles.js"></script>
+<script src="js/export-doc.js"></script>
+<script src="js/ai-bridge.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

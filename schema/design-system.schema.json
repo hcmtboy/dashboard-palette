@@ -1,0 +1,148 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/dashboard-design-system/v1/design-system.schema.json",
+  "title": "Dashboard Design System (契約 JSON v1)",
+  "description": "ダッシュボード向けデザインシステムの配色トークン。色は 6桁 HEX。null は自動導出。変更したいキーだけの部分 JSON でも取り込める",
+  "type": "object",
+  "definitions": {
+    "hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "6桁 HEX（例 #0C7CB8）" },
+    "hexOrNull": { "description": "6桁 HEX。null は自動導出", "anyOf": [{ "$ref": "#/definitions/hex" }, { "type": "null" }] },
+    "hexList": { "type": "array", "items": { "$ref": "#/definitions/hex" } },
+    "mode": { "type": "string", "enum": ["auto", "manual"], "description": "旧形式の互換用。manual + colors は読み込み時に pins へ変換される" },
+    "pins": { "type": "object", "description": "固定する段。キーは 0 始まりの段の番号、値は HEX", "patternProperties": { "^[0-9]+$": { "$ref": "#/definitions/hex" } }, "additionalProperties": false },
+    "lines": { "type": "array", "items": { "type": "string" } }
+  },
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "システム名（案件やダッシュボードの名前）" },
+        "client": { "type": "string", "description": "クライアント名（公開物に出さない場合は空）" },
+        "version": { "type": "string", "description": "版（例 1.0）" },
+        "updated": { "type": "string", "description": "更新日 YYYY-MM-DD" },
+        "palettePrefix": { "type": "string", "description": "Tableau パレット名の接頭辞（例 DS）" },
+        "policy": { "type": "string", "description": "配色の方針（一文〜数文）" },
+        "presetId": { "type": "string", "description": "元にしたプリセットの id（任意）" }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string", "description": "書体（例 Noto Sans JP）" },
+        "weights": { "type": "array", "items": { "type": "integer" }, "description": "使用するウェイト（例 [400, 700]）" },
+        "sizes": {
+          "type": "object",
+          "description": "サイズ階層（px）",
+          "properties": {
+            "display": { "type": "number" }, "h1": { "type": "number" }, "h2": { "type": "number" }, "h3": { "type": "number" },
+            "body": { "type": "number" }, "caption": { "type": "number" }, "kpiValue": { "type": "number" }, "kpiLabel": { "type": "number" }
+          }
+        },
+        "tabularNums": { "type": "boolean", "description": "数値を等幅数字にする" }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "width": { "type": "number", "description": "ダッシュボード幅 px（例 1700）" },
+        "outer": { "type": "number", "description": "外周余白 px" },
+        "gap": { "type": "number", "description": "カード間 px" },
+        "radius": { "type": "object", "properties": { "badge": { "type": "number" }, "element": { "type": "number" }, "card": { "type": "number" }, "modal": { "type": "number" } } },
+        "bands": { "type": "object", "properties": { "header": { "type": "number" }, "control": { "type": "number" }, "footer": { "type": "number" } }, "description": "帯の高さ px" },
+        "shadow": { "type": "string", "enum": ["none", "soft"] },
+        "maxCardsPerRow": { "type": "integer" }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "structure": {
+          "type": "object", "description": "構造色",
+          "properties": {
+            "bg": { "$ref": "#/definitions/hexOrNull", "description": "ダッシュボード背景【入力】" },
+            "surface": { "$ref": "#/definitions/hexOrNull", "description": "カード・パネル面【入力】" },
+            "surfaceMuted": { "$ref": "#/definitions/hexOrNull", "description": "トラック背景・セカンダリ面・合計行【入力】" },
+            "line": { "$ref": "#/definitions/hexOrNull", "description": "罫線・グリッド・カード境界【入力】" },
+            "lineStrong": { "$ref": "#/definitions/hexOrNull", "description": "軸線・強い区切り【自動: muted】" },
+            "heading": { "$ref": "#/definitions/hexOrNull", "description": "見出し・主要数値【入力】" },
+            "body": { "$ref": "#/definitions/hexOrNull", "description": "本文・軸タイトル【入力】" },
+            "muted": { "$ref": "#/definitions/hexOrNull", "description": "キャプション・目盛・補足【入力】" },
+            "disabled": { "$ref": "#/definitions/hexOrNull", "description": "非活性【自動】" },
+            "link": { "$ref": "#/definitions/hexOrNull", "description": "リンク【自動: primary】" },
+            "headerBg": { "$ref": "#/definitions/hexOrNull", "description": "ヘッダー帯の背景【入力】墨が基本" },
+            "headerText": { "$ref": "#/definitions/hexOrNull", "description": "ヘッダー帯の文字【自動: 白か heading】" },
+            "controlBg": { "$ref": "#/definitions/hexOrNull", "description": "操作帯の背景【自動: bg】" }
+          }
+        },
+        "brand": {
+          "type": "object", "description": "主役色",
+          "properties": {
+            "primary": { "$ref": "#/definitions/hexOrNull", "description": "主役系列・強調・選択・主要 KPI【入力】" },
+            "primaryHover": { "$ref": "#/definitions/hexOrNull", "description": "ホバー【自動】" },
+            "primaryMuted": { "$ref": "#/definitions/hexOrNull", "description": "薄い背景【自動】" },
+            "onPrimary": { "$ref": "#/definitions/hexOrNull", "description": "primary の上の文字【自動】" }
+          }
+        },
+        "table": {
+          "type": "object", "description": "テーブル色（すべて自動導出可）",
+          "properties": {
+            "thMain": { "$ref": "#/definitions/hexOrNull" }, "thMainText": { "$ref": "#/definitions/hexOrNull" }, "thSub": { "$ref": "#/definitions/hexOrNull" },
+            "trGroup": { "$ref": "#/definitions/hexOrNull" }, "trZebra": { "$ref": "#/definitions/hexOrNull" }, "trTotal": { "$ref": "#/definitions/hexOrNull" }, "trSelected": { "$ref": "#/definitions/hexOrNull" }
+          }
+        },
+        "semantic": {
+          "type": "object", "description": "意味色",
+          "properties": {
+            "success": { "$ref": "#/definitions/hexOrNull", "description": "好調・達成【入力】" },
+            "warning": { "$ref": "#/definitions/hexOrNull", "description": "注意・未確定【入力】" },
+            "error": { "$ref": "#/definitions/hexOrNull", "description": "不調・異常【入力】" },
+            "info": { "$ref": "#/definitions/hexOrNull", "description": "情報【自動: primary】" },
+            "neutral": { "$ref": "#/definitions/hexOrNull", "description": "比較対象・その他【自動: muted】" },
+            "successBg": { "$ref": "#/definitions/hexOrNull" }, "warningBg": { "$ref": "#/definitions/hexOrNull" }, "errorBg": { "$ref": "#/definitions/hexOrNull" }
+          }
+        },
+        "delta": {
+          "type": "object", "description": "増減",
+          "properties": {
+            "pos": { "$ref": "#/definitions/hexOrNull", "description": "プラス【自動: success】" },
+            "neg": { "$ref": "#/definitions/hexOrNull", "description": "マイナス【自動: error】" },
+            "posBg": { "$ref": "#/definitions/hexOrNull" }, "negBg": { "$ref": "#/definitions/hexOrNull" }
+          }
+        },
+        "chart": {
+          "type": "object", "description": "グラフ基盤（すべて自動導出可）",
+          "properties": {
+            "gridline": { "$ref": "#/definitions/hexOrNull" }, "axis": { "$ref": "#/definitions/hexOrNull" }, "axisLabel": { "$ref": "#/definitions/hexOrNull" },
+            "referenceLine": { "$ref": "#/definitions/hexOrNull" }, "dataLabel": { "$ref": "#/definitions/hexOrNull" },
+            "tooltipBg": { "$ref": "#/definitions/hexOrNull" }, "tooltipText": { "$ref": "#/definitions/hexOrNull" },
+            "selection": { "$ref": "#/definitions/hexOrNull" }, "deemphasis": { "$ref": "#/definitions/hexOrNull" }, "noData": { "$ref": "#/definitions/hexOrNull" }
+          }
+        },
+        "categorical": {
+          "type": "array", "minItems": 1, "maxItems": 8, "description": "カテゴリ色。固定順。2〜8色（推奨6以下）",
+          "items": { "anyOf": [{ "$ref": "#/definitions/hex" }, { "type": "object", "required": ["hex"], "properties": { "hex": { "$ref": "#/definitions/hex" }, "name": { "type": "string" } } }] }
+        },
+        "sequential": {
+          "type": "object", "description": "連続パレット。基準色と段数から自動生成し、pins で固定した段の間は補間される",
+          "properties": { "base": { "$ref": "#/definitions/hexOrNull", "description": "基準色。null は primary" }, "steps": { "type": "integer", "minimum": 5, "maximum": 9 }, "pins": { "$ref": "#/definitions/pins" }, "mode": { "$ref": "#/definitions/mode", "description": "旧形式。manual + colors は pins に変換される" }, "colors": { "$ref": "#/definitions/hexList", "description": "旧形式（薄→濃）" } }
+        },
+        "diverging": {
+          "type": "object", "description": "発散パレット。両極と中央から自動生成し、pins で固定した段の間は補間される",
+          "properties": { "steps": { "type": "integer", "enum": [5, 7, 9] }, "negPole": { "$ref": "#/definitions/hexOrNull", "description": "負側の極色【入力】。明度は正極に合わせて補正される" }, "posPole": { "$ref": "#/definitions/hexOrNull", "description": "null は primary" }, "mid": { "$ref": "#/definitions/hexOrNull", "description": "null は bg" }, "pins": { "$ref": "#/definitions/pins" }, "mode": { "$ref": "#/definitions/mode", "description": "旧形式" }, "colors": { "$ref": "#/definitions/hexList", "description": "旧形式（負→中央→正）" } }
+        },
+        "scale": {
+          "type": "object", "description": "段階5（離散）。発散の両極から自動生成し、pins で固定した段は置き換える",
+          "properties": { "labels": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "string" }, "description": "強い→弱いの順" }, "thresholds": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" }, "description": "降順（例 130,110,90,70）" }, "pins": { "$ref": "#/definitions/pins" }, "mode": { "$ref": "#/definitions/mode", "description": "旧形式" }, "colors": { "$ref": "#/definitions/hexList", "description": "旧形式（5色、強い→弱い）" } }
+        }
+      }
+    },
+    "assignments": {
+      "type": "array", "description": "繰り返し登場する項目に色を固定する一覧",
+      "items": { "type": "object", "required": ["label", "token"], "properties": { "label": { "type": "string" }, "token": { "type": "string", "description": "トークンキー（primary, neutral, warning など）または cat1〜cat8" }, "note": { "type": "string" } } }
+    },
+    "numberFormat": { "type": "string", "description": "数値書式の説明" },
+    "principles": { "$ref": "#/definitions/lines", "description": "設計原則" },
+    "rules": { "type": "object", "properties": { "do": { "$ref": "#/definitions/lines" }, "dont": { "$ref": "#/definitions/lines" } } }
+  }
+}
