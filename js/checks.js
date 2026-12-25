@@ -35,11 +35,11 @@ window.DSB = window.DSB || {};
 
     const offband = palette.filter((h) => { const L = C.oklchFromHex(h).L; return L < lo || L > hi; });
     if (offband.length) ok = false;
-    report.push({ name: '明るさの範囲', state: offband.length ? 'fail' : 'pass', detail: offband.length ? `明るさ（OKLCH L）が ${lo}〜${hi} の外: ${offband.join(', ')}` : `全 ${palette.length} 色が明るさ ${lo}〜${hi} の中`, fix: offband.length ? '明るさを範囲内へ寄せる（色相は保つ）' : '', why: offband.length ? `${offband.length} 色の明るさが ${lo}〜${hi} の範囲の外。暗すぎる色と明るすぎる色が混ざると、どれが強調か分からなくなる` : '' });
+    report.push({ name: '明るさの範囲', state: offband.length ? 'fail' : 'pass', detail: offband.length ? `明るさ（OKLCH L）が ${lo}〜${hi} の外: ${offband.join(', ')}` : `全 ${palette.length} 色が明るさ ${lo}〜${hi} の中`, fix: offband.length ? '明るさを範囲内へ寄せる（色相は保つ）' : '', suggestData: offband.length ? { type: 'cat', hexes: offband, band: [lo, hi] } : null, why: offband.length ? `${offband.length} 色の明るさが ${lo}〜${hi} の範囲の外。暗すぎる色と明るすぎる色が混ざると、どれが強調か分からなくなる` : '' });
 
     const lowc = palette.filter((h) => C.oklchFromHex(h).C < CHROMA_FLOOR);
     if (lowc.length) ok = false;
-    report.push({ name: '鮮やかさの下限', state: lowc.length ? 'fail' : 'pass', detail: lowc.length ? `鮮やかさ（OKLCH C）が ${CHROMA_FLOOR} 未満でグレーに見える: ${lowc.join(', ')}` : `全 ${palette.length} 色が鮮やかさ ${CHROMA_FLOOR} 以上`, fix: lowc.length ? '鮮やかさを上げるか、グレーは「比較対象」の色に任せて系列から外す' : '', why: lowc.length ? `${lowc.length} 色の鮮やかさが ${CHROMA_FLOOR} 未満で、系列の色ではなくグレーに見える` : '' });
+    report.push({ name: '鮮やかさの下限', state: lowc.length ? 'fail' : 'pass', detail: lowc.length ? `鮮やかさ（OKLCH C）が ${CHROMA_FLOOR} 未満でグレーに見える: ${lowc.join(', ')}` : `全 ${palette.length} 色が鮮やかさ ${CHROMA_FLOOR} 以上`, fix: lowc.length ? '鮮やかさを上げるか、グレーは「比較対象」の色に任せて系列から外す' : '', suggestData: lowc.length ? { type: 'cat', hexes: lowc, chroma: CHROMA_FLOOR } : null, why: lowc.length ? `${lowc.length} 色の鮮やかさが ${CHROMA_FLOOR} 未満で、系列の色ではなくグレーに見える` : '' });
 
     const list = pairList(palette.length, pairs);
     let nworst = null;
@@ -157,6 +157,7 @@ window.DSB = window.DSB || {};
       why: state === 'pass' ? '' : state === 'warn' ? `${nm(worst.b)}の上で ${r2(worst.r)}:1。基準の ${min}:1 に届かない${soft ? '' : `（${r2(min * 0.67)}:1 未満なら NG）`}` : `${nm(worst.b)}の上で ${r2(worst.r)}:1。基準 ${min}:1 を大きく下回り、読めない人が出る`,
       fix: state === 'pass' ? '' : (opts && opts.fix) || `${nm(typeof fg === 'string' && t[fg] ? fg : '')}を暗く（暗い配色では明るく）する`,
       fg: t[fg] || fg, bg: t[worst.b],
+      suggestData: state === 'fail' && t[fg] ? { type: 'contrast', key: fg, from: t[fg], bgs: bgs.filter((b) => t[b]).map((b) => t[b]), min } : null,
     };
   };
   const pairItem = (name, a, b, opts) => {
@@ -177,6 +178,7 @@ window.DSB = window.DSB || {};
       fix: state === 'pass' ? '' : (opts && opts.fix) || '片方の明るさを大きく変える',
       why,
       swatches: [a, b],
+      suggestData: state === 'fail' && opts && opts.adjust ? Object.assign({ type: 'pair', minDL: needDL || 0 }, opts.adjust) : null,
     };
   };
   const fromReport = (prefix, rep, soft) => rep.report.map((x) => Object.assign({}, x, {
@@ -185,7 +187,7 @@ window.DSB = window.DSB || {};
     why: soft && x.state === 'fail' ? `${x.why}。散布図など全ての組み合わせは参考の検査なので、NG ではなく注意にしている` : x.why,
   }));
 
-  function run(R) {
+  function run(R, opts) {
     const t = R.tokens;
     const surface = t.surface;
     const mode = R.isDark ? 'dark' : 'light';
@@ -210,17 +212,18 @@ window.DSB = window.DSB || {};
 
     // 02 グラフ: 主役と比較
     const focus = [];
-    focus.push(pairItem('主役色と比較対象が区別できるか', t.primary, t.neutral, { fix: '比較対象（前年・全体）を明るいグレーにするか、主役色を濃くする' }));
+    focus.push(pairItem('主役色と比較対象が区別できるか', t.primary, t.neutral, { adjust: { key: 'neutral', from: t.neutral, against: t.primary }, fix: '比較対象（前年・全体）を明るいグレーにするか、主役色を濃くする' }));
     const cPrim = C.contrast(t.primary, surface);
     focus.push({ name: '主役色が面に対して見えるか', state: cPrim >= 3 ? 'pass' : 'warn', detail: `${r2(cPrim)}:1 ／ 基準 3:1`, fix: cPrim >= 3 ? '' : '細い線や点に使うなら主役色を濃くする', why: cPrim >= 3 ? '' : `主役色が面に対して ${r2(cPrim)}:1 で 3:1 に届かない。細い線や点が見えにくい`, swatches: [t.primary, surface] });
     focus.push(ratioItem('主役色の上の文字が読めるか', 'onPrimary', ['primary'], t, 4.5, { fix: '主役色を濃くするか、主役色の上の文字を手動で調整する' }));
-    focus.push(pairItem('主役色と反対色（プラスとマイナス）が区別できるか', t.primary, t.opposite, { fix: '反対色を主役色と色相も明るさも離す' }));
+    focus.push(pairItem('主役色と反対色（プラスとマイナス）が区別できるか', t.primary, t.opposite, { adjust: { key: 'opposite', from: t.opposite, against: t.primary }, fix: '反対色を主役色と色相も明るさも離す' }));
     const cOpp = C.contrast(t.opposite, surface);
     focus.push({ name: '反対色が面に対して見えるか', state: cOpp >= 3 ? 'pass' : 'warn', detail: `${r2(cOpp)}:1 ／ 基準 3:1`, fix: cOpp >= 3 ? '' : '細い線や点に使うなら反対色を濃くする', why: cOpp >= 3 ? '' : `反対色が面に対して ${r2(cOpp)}:1 で 3:1 に届かない。細い線や点が見えにくい`, swatches: [t.opposite, surface] });
     const dualBar = R.roleHex('dual-bar', t.primaryLight);
     const dualLine = R.roleHex('dual-line', t.dualSub);
-    focus.push(pairItem('二重軸の表（棒）と裏（線）が区別できるか', dualBar, dualLine, { minDL: 0.15, fix: '二重軸の裏の色を、表と明るさの違う色（墨など）にする' }));
-    focus.push(pairItem('当年（細い棒）と前年（幅の広い棒）が区別できるか', R.roleHex('bar-cur', t.primary), R.roleHex('bar-prev', t.primaryLight), { minDL: 0.1, fix: 'サブ主役色を明るくして、主役色と明るさを離す' }));
+    focus.push(pairItem('二重軸の表（棒）と裏（線）が区別できるか', dualBar, dualLine, { minDL: 0.15, adjust: dualLine === t.dualSub ? { key: 'dualSub', from: dualLine, against: dualBar } : null, fix: '二重軸の裏の色を、表と明るさの違う色（墨など）にする' }));
+    const barCur = R.roleHex('bar-cur', t.primary), barPrev = R.roleHex('bar-prev', t.primaryLight);
+    focus.push(pairItem('当年（細い棒）と前年（幅の広い棒）が区別できるか', barCur, barPrev, { minDL: 0.1, adjust: barPrev === t.primaryLight ? { key: 'primaryLight', from: barPrev, against: barCur } : null, fix: 'サブ主役色を明るくして、主役色と明るさを離す' }));
     const cDual = C.contrast(dualLine, surface);
     focus.push({ name: '二重軸の裏の線が面に対して見えるか', state: cDual >= 3 ? 'pass' : 'warn', detail: `${r2(cDual)}:1 ／ 基準 3:1`, fix: cDual >= 3 ? '' : '二重軸の裏の色を濃くする', why: cDual >= 3 ? '' : `裏の線が面に対して ${r2(cDual)}:1 で 3:1 に届かない`, swatches: [dualLine, surface] });
     groups.push({ id: 'chart-focus', no: '02', title: 'グラフ: 主役と比較', where: 'マークカード → 色（パレット「主役と比較」「二重軸」）', items: focus });
@@ -247,7 +250,7 @@ window.DSB = window.DSB || {};
     const inner = [];
     const refHex = R.roleHex('line-target', t.referenceLine);
     const lineDiffers = R.roles['line-target'] && R.roles['line-cur'] && R.roles['line-target'].line !== R.roles['line-cur'].line;
-    inner.push(pairItem('目標線・基準線が主役色の線と区別できるか', refHex, R.roleHex('line-cur', t.primary), { soft: lineDiffers, fix: lineDiffers ? '線種（点線と実線）では区別できている。色でも離したいときは基準線を墨に近づける' : '基準線の色を主役色から離すか、線種を点線・破線にする' }));
+    inner.push(pairItem('目標線・基準線が主役色の線と区別できるか', refHex, R.roleHex('line-cur', t.primary), { soft: lineDiffers, adjust: refHex === t.referenceLine ? { key: 'referenceLine', from: refHex, against: R.roleHex('line-cur', t.primary) } : null, fix: lineDiffers ? '線種（点線と実線）では区別できている。色でも離したいときは基準線を墨に近づける' : '基準線の色を主役色から離すか、線種を点線・破線にする' }));
     inner.push(ratioItem('目盛文字が読めるか', 'axisLabel', ['surface'], t, 3, { fix: '補足文字を少し暗くする（目盛文字は補足文字から決まる）' }));
     inner.push(ratioItem('データラベルが読めるか', 'dataLabel', ['surface'], t, 4.5, { fix: '見出し文字を暗くする（データラベルは見出し文字から決まる）' }));
     inner.push(ratioItem('ツールチップの文字が読めるか', 'tooltipText', ['tooltipBg'], t, 4.5, { fix: 'ツールチップ背景を暗くする' }));
@@ -311,7 +314,10 @@ window.DSB = window.DSB || {};
     }));
 
     groups.forEach((g) => { g.items = coarsen(g); });
-    return { mode, surface, groups };
+    const result = { mode, surface, groups };
+    // NG の検査に推奨の色を付ける（js/suggest.js）
+    if (DSB.suggest && !(opts && opts.noSuggest)) result.suggestions = DSB.suggest.attach(R, result);
+    return result;
   }
 
   // ---- 観点ごとにまとめる ----

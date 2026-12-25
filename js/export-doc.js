@@ -177,6 +177,8 @@ ${S.numberFormat ? `<h3>数値書式</h3><p>${esc(S.numberFormat)}</p>` : ''}</d
   // 検証結果の本体（文書とチェックタブで共用）。01 ベース / 02 グラフ / 03 文字 の区分ごとに表を出す
   function checksHtml(R, checks, opts) {
     const collapsible = opts && opts.collapsible;
+    const sgBtn = !!(opts && opts.interactive);
+    const sgRow = (x, span) => (x.suggestions && x.suggestions.length ? `<tr class="sg-row ${x.state}"><td colspan="${span}"><div class="sg-list">${DSB.suggest.html(x.suggestions, { button: sgBtn })}</div></td></tr>` : '');
     const sw = (arr) => (arr && arr.length ? `<span class="minisw">${arr.map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : '');
     const sample = (x) => (x.fg && x.bg ? `<span style="display:inline-block;padding:1px 8px;border-radius:4px;background:${x.bg};color:${x.fg};font-weight:700;border:1px solid rgba(0,0,0,.08)">Aa 123</span>` : sw(x.swatches));
     if (opts && opts.issuesOnly) {
@@ -189,7 +191,7 @@ ${S.numberFormat ? `<h3>数値書式</h3><p>${esc(S.numberFormat)}</p>` : ''}</d
         const parts = (x.parts || [x]).filter((p) => p.state !== 'pass');
         const why = parts.map((p) => `<div class="chk-why ${p.state}">${esc(p.why || p.detail)}</div>`).join('');
         const fix = parts.map((p) => p.fix).filter((v, i, arr) => v && arr.indexOf(v) === i).map((v) => `<div>${esc(v)}</div>`).join('');
-        return `<tr class="chk-row ${x.state}"><td><span class="chk-no">${g.no}</span>${esc(x.name)}</td><td>${judge(x.state)}</td><td>${why}</td><td>${fix}</td></tr>`;
+        return `<tr class="chk-row ${x.state}"><td><span class="chk-no">${g.no}</span>${esc(x.name)}</td><td>${judge(x.state)}</td><td>${why}</td><td>${fix}</td></tr>${sgRow(x, 4)}`;
       }).join('');
       return `${head}<div style="overflow-x:auto"><table class="tbl chk-sum"><tr><th>観点</th><th>結果</th><th>理由</th><th>直し方</th></tr>${rowsHtml}</table></div><p class="note">WARN は使い方で補える注意（ラベルや形の併用など）。NG は直す必要がある。</p>`;
     }
@@ -205,7 +207,7 @@ ${S.numberFormat ? `<h3>数値書式</h3><p>${esc(S.numberFormat)}</p>` : ''}</d
         return bad.map((p) => `<div class="chk-why ${p.state}">${x.parts ? `<b>${esc(p.name.replace(/^.*（参考）: /, ''))}</b> ` : ''}${esc(p.why || '')}</div><div class="chk-detail">${esc(p.detail)}</div>`).join('');
       };
       const fixes = (x) => (x.state === 'pass' ? '' : (x.parts ? x.parts.filter((p) => p.state !== 'pass' && p.fix).map((p) => p.fix) : [x.fix]).filter((v, i, a) => v && a.indexOf(v) === i).map((v) => `<div>${esc(v)}</div>`).join(''));
-      const table = `<table class="tbl chk-tbl"><tr><th>検査</th><th>結果</th><th>見本</th><th>理由（計測値と基準）</th><th>直し方</th></tr>${g.items.map((x) => `<tr class="chk-row ${x.state}"><td>${esc(x.name)}</td><td>${judge(x.state)}</td><td>${sample(x)}</td><td>${reason(x)}</td><td>${fixes(x)}</td></tr>`).join('')}</table>`;
+      const table = `<table class="tbl chk-tbl"><tr><th>検査</th><th>結果</th><th>見本</th><th>理由（計測値と基準）</th><th>直し方</th></tr>${g.items.map((x) => `<tr class="chk-row ${x.state}"><td>${esc(x.name)}</td><td>${judge(x.state)}</td><td>${sample(x)}</td><td>${reason(x)}</td><td>${fixes(x)}</td></tr>${sgRow(x, 5)}`).join('')}</table>`;
       const head = `<span class="chk-no">${g.no}</span>${esc(g.title)} ${counts}`;
       const where = `<p class="note chk-where">Tableau で直す場所: ${esc(g.where)}</p>`;
       if (collapsible) out.push(`<details class="chk-group" ${c.fail || c.warn ? 'open' : ''}><summary>${head}</summary>${where}<div style="overflow-x:auto">${table}</div></details>`);

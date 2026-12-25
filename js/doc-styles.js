@@ -96,5 +96,18 @@ DSB.docCss = `
 .dsdoc .chk-sum td:nth-child(4){min-width:14em}
 .dsdoc .chk-sum .chk-why+.chk-why{margin-top:4px}
 .dsdoc .tbl .en{font-size:10px;color:var(--ds-muted)}
+.dsdoc .sg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px}
+.dsdoc .sg-k{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--ds-surface-muted,rgba(0,0,0,.06));letter-spacing:.04em}
+.dsdoc .sg-name{font-weight:700}
+.dsdoc .sg-chip{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.12)}
+.dsdoc .sg-arrow{opacity:.6}
+.dsdoc .sg code{font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.dsdoc .sg-list{display:flex;flex-wrap:wrap;gap:8px 18px}
+.dsdoc .chk-row:has(+ .sg-row) td{border-bottom:0}
+.dsdoc .sg-row td{padding-top:0;padding-bottom:12px}
+.dsdoc .sg-row.fail td:first-child{box-shadow:inset 3px 0 0 var(--ds-error)}
+.dsdoc .sg-row .sg{padding:5px 10px;border-radius:8px;background:var(--ds-surface-muted)}
+.dsdoc .sg-apply{font:inherit;font-size:11px;font-weight:700;padding:2px 10px;border-radius:6px;border:1px solid var(--ds-line);background:var(--ds-surface);color:var(--ds-heading);cursor:pointer}
+.dsdoc .sg-apply:hover{border-color:var(--ds-primary)}
 @media (max-width:720px){.dsdoc .keycolors{grid-template-columns:repeat(2,1fr)}.dsdoc{padding:24px 16px 48px}.dsdoc .princ,.dsdoc .dodont{grid-template-columns:1fr}.dsdoc .hero{padding:26px 22px 24px}.dsdoc .hero h1{font-size:26px}}
 `;

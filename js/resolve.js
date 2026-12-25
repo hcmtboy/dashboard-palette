@@ -189,6 +189,7 @@ window.DSB = window.DSB || {};
     flat['--ds-total'] = total;
 
     return {
+      source: S, // 元の設定データ（推奨の色を試すときに複製して使う）
       tokens: t,
       auto,
       categorical,

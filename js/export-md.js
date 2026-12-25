@@ -189,7 +189,8 @@ window.DSB = window.DSB || {};
         push(table(['観点', '結果', '理由', '直し方'], bad.map(({ g, x }) => {
           const parts = (x.parts || [x]).filter((p) => p.state !== 'pass');
           const fixes = parts.map((p) => p.fix).filter((v, i, arr) => v && arr.indexOf(v) === i);
-          return [`${g.no} ${x.name}`, STATE[x.state] || x.state, parts.map((p) => p.why || p.detail).join(' ／ '), fixes.join(' ／ ')];
+          const sg = (x.suggestions || []).map((s) => `推奨: ${s.label} ${s.from} → ${s.to}`);
+          return [`${g.no} ${x.name}`, STATE[x.state] || x.state, parts.map((p) => p.why || p.detail).join(' ／ '), fixes.concat(sg).join(' ／ ')];
         })));
         push('');
         push('- WARN は使い方で補える注意（ラベルや形の併用など）。NG は直す必要がある');

@@ -501,3 +501,20 @@ body {
 /* プレビューの見せ方の切り替え */
 .pv-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
 .pv-scale { font-size: var(--fs-caption); color: var(--muted); }
+
+/* NG の推奨の色（入力欄の下） */
+.sg{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px}
+.sg-k{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--ds-surface-muted,rgba(0,0,0,.06));letter-spacing:.04em}
+.sg-name{font-weight:700}
+.sg-chip{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.12)}
+.sg-arrow{opacity:.6}
+.sg code{font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.tk-suggest { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 6px 8px; margin-top: -2px; border-radius: var(--r-input); background: var(--danger-bg); }
+.tk-suggest:empty { display: none; }
+.tk-suggest .sg { color: var(--fg); }
+.tk-suggest .sg-k { background: var(--surface); color: var(--danger); }
+.sg-apply { font: inherit; font-size: 12px; font-weight: 700; min-height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.sg-apply:hover { border-color: var(--accent-strong); }
+.sg-why { font-size: 11px; color: var(--fg2); }
+.iss-sg { display: flex !important; align-items: center; gap: 6px; margin-top: 4px; font-weight: 700; }
+.iss-sg i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }

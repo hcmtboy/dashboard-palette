@@ -123,7 +123,7 @@ window.DSB = window.DSB || {};
     const sum = DSB.checks.summarize(checks);
     $('#checks-root').innerHTML = `${sum.fail === 0 ? `<p class="checks-ok">${DSB.icon('check', '', 14)}NG はありません。WARN はラベルや形状の併用で補ってください。</p>` : ''}<div class="dsdoc" style="${DSB.preview.styleVars(R, S)}"><div class="wrap">
 <div class="summary"><span class="judge pass">OK ${sum.pass}</span><span class="judge warn">WARN ${sum.warn}</span><span class="judge fail">NG ${sum.fail}</span><span class="note" style="margin:0 0 0 10px">編集パネルと同じ 01 ベース / 02 グラフ / 03 文字 の順。WARN や NG がある区分だけ開いている</span></div>
-<div class="card">${DSB.exportDoc.checksHtml(R, checks, { collapsible: true })}</div></div></div>`;
+<div class="card">${DSB.exportDoc.checksHtml(R, checks, { collapsible: true, interactive: true })}</div></div></div>`;
     dirty.checks = false;
   }
 
@@ -683,6 +683,13 @@ node cli/export.js tokens.json --out ./design --all</pre>
     bindToolbar();
     bindHistory();
     bindSidebar();
+    // チェックタブの推奨の色
+    $('#checks-root').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-action="apply-suggest"]');
+      if (!b) return;
+      DSB.suggest.apply(DSB.suggest.parseTarget(b.dataset.sid), b.dataset.hex);
+      toast(`推奨の色 ${b.dataset.hex} にしました（元に戻すで戻せます）`);
+    });
     bindStart();
     bindSheet();
     bindFileMenu();

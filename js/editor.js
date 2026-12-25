@@ -20,7 +20,7 @@ window.DSB = window.DSB || {};
 <label class="tk-sw" title="${esc(def.role)}"><input type="color" value="${hex}" data-path="${path}" data-kind="hex" ${dis} aria-label="${esc(def.label)}"></label>
 <div class="tk-main"><div class="tk-name">${esc(def.name)}<span class="tk-issue" data-issue-key="${def.key}"></span> <code>${def.key}</code></div><div class="tk-role">${esc(def.role)}${!def.input && isAuto && def.rule ? ` <span class="tk-rule">（${esc(def.rule)}）</span>` : ''}</div></div>
 <input class="tk-hex mono" type="text" value="${hex}" data-path="${path}" data-kind="hex" maxlength="7" spellcheck="false" ${dis} aria-label="${esc(def.label)} HEX">
-${lock}</div>`;
+${lock}<div class="tk-suggest" data-suggest-id="token:${def.key}"></div></div>`;
   }
 
   // 複数のトークングループを1つの節にまとめる（入力トークンを前に、自動トークンは折りたたみ）
@@ -99,6 +99,7 @@ ${lock}</div>`;
 <span class="cat-shade" title="light / dark（自動）"><i style="background:${R.categorical[i] ? R.categorical[i].light : '#fff'}"></i><i style="background:${R.categorical[i] ? R.categorical[i].dark : '#000'}"></i></span>
 <span class="tk-issue" data-cat-issue="${i}"></span>
 <button type="button" class="btn-icon" data-action="cat-remove" data-index="${i}" title="削除" aria-label="削除">${DSB.icon('x', '', 14)}</button>
+<div class="tk-suggest" data-suggest-id="cat:${i}"></div>
 </div>`).join('');
     return `<details class="ed-sec" ${open ? 'open' : ''} data-sec="categorical"><summary>系列 <span class="ed-desc">カテゴリ色・固定順</span><span class="cnt">${list.length} 色</span></summary><div class="ed-body">
 ${rows}
@@ -386,7 +387,7 @@ ${field("Don't（1行1項目）", textarea('rules.dont', S.rules.dont, 'lines', 
   // 吹き出しの中身は検査名と理由の要点だけ（直し方や計測の詳細はチェックタブ）
   // NG になる境目や「注意にしている訳」の補足の文は省く
   const shortWhy = (x) => String(x.why || x.detail).replace(/（[^）]*NG[^）]*）/g, '').split('。').filter((t) => t && t.indexOf('NG') < 0).join('。');
-  const popItem = (x, brief) => `<div class="iss-item ${x.state}"><b>${STATE_LABEL[x.state]}</b>${esc(x.name.replace(/^.*（参考）: /, ''))}${brief ? '' : `<span>${esc(shortWhy(x))}</span>`}</div>`;
+  const popItem = (x, brief) => `<div class="iss-item ${x.state}"><b>${STATE_LABEL[x.state]}</b>${esc(x.name.replace(/^.*（参考）: /, ''))}${brief ? '' : `<span>${esc(shortWhy(x))}</span>`}${(x.suggestions || []).map((s) => `<span class="iss-sg"><i style="background:${s.to}"></i>推奨 ${esc(s.label)} ${s.to}</span>`).join('')}</div>`;
   // 節の見出しのアイコンは件数つき。色の行のアイコンでも理由が見られる検査は、検査名だけにする（onRow）
   function issueIcon(list, withCount, onRow) {
     if (!list.length) return '';
@@ -431,6 +432,16 @@ ${field("Don't（1行1項目）", textarea('rules.dont', S.rules.dont, 'lines', 
       if (sec) sec.querySelectorAll('[data-issue-key]').forEach((k) => (byKey[k.dataset.issueKey] || []).forEach((x) => { items.add(x); onRow.add(x); }));
       const list = Array.from(items).sort((p, q) => (p.state === q.state ? 0 : p.state === 'fail' ? -1 : 1));
       setHtml(el, issueIcon(list, true, onRow));
+    });
+    // NG の色の行に、推奨の色と「この色にする」を出す
+    const sgById = {};
+    if (lastChecks) DSB.checks.parts(lastChecks).forEach((p) => (p.suggestions || []).forEach((s) => {
+      const cur = sgById[s.id] || (sgById[s.id] = { s, why: [] });
+      cur.why.push(p.name.replace(/^.*（参考）: /, ''));
+    }));
+    root.querySelectorAll('[data-suggest-id]').forEach((el) => {
+      const hit = sgById[el.dataset.suggestId];
+      setHtml(el, hit ? `${DSB.suggest.html([hit.s], { name: false, button: true })}<span class="sg-why">NG: ${esc(hit.why.join('、'))}</span>` : '');
     });
     if (popFor && !popFor.isConnected) hidePop();
   }
@@ -651,6 +662,12 @@ ${field("Don't（1行1項目）", textarea('rules.dont', S.rules.dont, 'lines', 
     const R = lastR || DSB.resolve(S);
     const idx = Number(el.dataset.index);
     switch (action) {
+      case 'apply-suggest': {
+        const target = DSB.suggest.parseTarget(el.dataset.sid);
+        DSB.suggest.apply(target, el.dataset.hex);
+        onNotify(`推奨の色 ${el.dataset.hex} にしました（元に戻すで戻せます）`);
+        break;
+      }
       case 'toggle-auto': {
         const path = el.dataset.path;
         const cur = DSB.store.getPath(path);
